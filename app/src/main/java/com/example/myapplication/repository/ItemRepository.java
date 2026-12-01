@@ -9,6 +9,7 @@ import java.util.List;
 public interface ItemRepository {
     long add(Item item);
     Item get(long id);
+    List<String> deleteWithRelatedData(long id);
     List<Item> browse(String keyword, Item.Type type, Item.Category category, ReportStatus status);
     List<Item> byReporter(long reporterId);
     void storeDetails(long itemId, FoundDetails details);

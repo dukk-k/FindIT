@@ -20,6 +20,7 @@ import androidx.room.Room;
 import com.example.myapplication.database.FindItDatabase;
 import com.example.myapplication.model.Item;
 import com.example.myapplication.repository.SessionStore;
+import com.google.android.material.button.MaterialButton;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -136,12 +137,20 @@ public final class FindItUiFlowTest {
                 long user = application.auth.register("Penemu Uji", FINDER, "08123456789", PASSWORD, PASSWORD).id();
                 application.items.report(user, Item.Type.FOUND, "Earbuds lama", Item.Category.ELECTRONICS,
                         "Hitam", "Perpustakaan", LocalDate.now(), "", "", "Merek", "Stiker lama");
+                application.items.report(user, Item.Type.LOST, "Earbuds hilang", Item.Category.ELECTRONICS,
+                        "Hitam", "Laboratorium", LocalDate.now(), "Earbuds punya saya", "", "", "");
+                application.items.report(user, Item.Type.FOUND, "Tas kanvas", Item.Category.ACCESSORIES,
+                        "Biru", "Kantin", LocalDate.now(), "", "", "Merek", "Resleting merah");
             }).get(15, TimeUnit.SECONDS);
             try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup()) {
                 activity = controller.get();
                 waitForScreen();
                 assertEquals("Daftar Barang", displayed(R.id.title));
-                click(R.id.nav_report);
+                assertActiveNav(R.id.nav_home);
+                for (int tab : new int[]{R.id.nav_claims, R.id.nav_history, R.id.nav_account, R.id.nav_report}) {
+                    click(tab);
+                    assertActiveNav(tab);
+                }
                 click(R.id.found);
                 enter(R.id.name, "Draf baru");
                 enter(R.id.location, "Laboratorium");
@@ -150,12 +159,15 @@ public final class FindItUiFlowTest {
                 chooseFirstOption();
                 String date = displayed(R.id.date);
 
+                MaterialButton photo = activity.findViewById(R.id.photo);
+                assertEquals(MaterialButton.ICON_GRAVITY_TEXT_START, photo.getIconGravity());
                 click(R.id.photo);
                 Intent pick = shadowOf(activity).getNextStartedActivity();
                 assertEquals(Intent.ACTION_OPEN_DOCUMENT, pick.getAction());
                 Uri uri = Uri.parse("content://findit.test/draft-photo");
                 shadowOf(activity).receiveResult(pick, Activity.RESULT_OK, new Intent().setData(uri));
                 assertEquals("Foto dipilih · Ganti foto", displayed(R.id.photo));
+                assertEquals(MaterialButton.ICON_GRAVITY_TEXT_START, photo.getIconGravity());
 
                 click(R.id.report_search);
                 enter(R.id.search, "Earbuds");
@@ -172,15 +184,37 @@ public final class FindItUiFlowTest {
                 click(R.id.report_filter);
                 AlertDialog menu = lastDialog();
                 assertTrue(menu.isShowing());
-                chooseFirstOption();
-                lastDialog().getListView().performItemClick(new View(activity), 1, 1);
+                var categories = menu.getListView().getAdapter();
+                assertEquals(Item.Category.values().length + 1, categories.getCount());
+                assertEquals("Semua kategori", categories.getItem(0));
+                assertEquals("Elektronik", categories.getItem(1));
+                menu.getListView().performItemClick(new View(activity), 1, 1);
                 assertEquals("Filter aktif", displayed(R.id.filter));
+                assertEquals("Earbuds", displayed(R.id.search));
+
+                click(R.id.lost);
+                waitForScreen();
+                assertEquals("Earbuds hilang", displayed(R.id.item_name));
+                assertEquals("Filter aktif", displayed(R.id.filter));
+                click(R.id.found);
+                enter(R.id.search, "");
+                waitForScreen();
+                assertEquals("Earbuds lama", displayed(R.id.item_name));
+                LinearLayout results = activity.findViewById(R.id.results);
+                assertEquals(1, results.getChildCount());
 
                 controller.recreate();
                 activity = controller.get();
                 waitForScreen();
                 assertEquals("Cari Barang", displayed(R.id.title));
                 assertEquals("Filter aktif", displayed(R.id.filter));
+                click(R.id.filter);
+                chooseFirstOption();
+                waitForScreen();
+                assertEquals("Filter", displayed(R.id.filter));
+                assertTrue(activity.findViewById(R.id.found).isSelected());
+                LinearLayout unfiltered = activity.findViewById(R.id.results);
+                assertEquals(2, unfiltered.getChildCount());
                 click(R.id.back);
                 assertEquals("Lapor Barang", displayed(R.id.title));
                 assertEquals("Draf baru", displayed(R.id.name));
@@ -196,6 +230,68 @@ public final class FindItUiFlowTest {
         }
     }
 
+    @Test public void demoAdminCanCancelAndPermanentlyDeleteOnlyTheSelectedReport() throws Exception {
+        FindItDatabase database = connectTestDatabase();
+        File reportPhoto = File.createTempFile("report-", ".jpg", application.getFilesDir());
+        File proofPhoto = File.createTempFile("proof-", ".jpg", application.getFilesDir());
+        try {
+            long[] ids = application.worker.submit(() -> {
+                long finder = application.auth.register("Penemu", FINDER, "08123456789", PASSWORD, PASSWORD).id();
+                long owner = application.auth.register("Pemilik", OWNER, "08123456789", PASSWORD, PASSWORD).id();
+                long survivor = application.items.report(finder, Item.Type.LOST, "Dompet", Item.Category.ACCESSORIES,
+                        "Hitam", "Kantin", LocalDate.now(), "Tertinggal di meja", "", "", "");
+                long target = application.items.report(finder, Item.Type.FOUND, "Earbuds uji", Item.Category.ELECTRONICS,
+                        "Putih", "Perpustakaan", LocalDate.now(), "", reportPhoto.getName(), "Merek", "Stiker");
+                long claim = application.claims.submit(owner, target, "Stiker", proofPhoto.getName());
+                application.claims.review(finder, claim, true, true);
+                assertNotNull(application.claims.pickupCode(owner, claim));
+                assertThrows(IllegalArgumentException.class, () -> application.moderation.deleteReport(target));
+                return new long[]{target, claim, owner, survivor, finder};
+            }).get(15, TimeUnit.SECONDS);
+            try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup()) {
+                activity = controller.get();
+                waitForScreen();
+                openFirstRow();
+                assertEquals(View.GONE, activity.findViewById(R.id.delete_report).getVisibility());
+                logout();
+
+                enter(R.id.email, "admin@findit.test");
+                enter(R.id.password, "FindItDemo!26");
+                click(R.id.submit);
+                waitForScreen();
+                assertTrue(activity.user().isAdmin());
+                openFirstRow();
+                click(R.id.delete_report);
+                assertTrue(lastDialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
+                shadowOf(Looper.getMainLooper()).idle();
+                assertEquals("Earbuds uji", displayed(R.id.item_name));
+                assertTrue(reportPhoto.exists());
+                assertTrue(proofPhoto.exists());
+
+                click(R.id.delete_report);
+                confirmDialog();
+                waitForScreen();
+                assertEquals("Daftar Barang", displayed(R.id.title));
+                assertEquals("Dompet", displayed(R.id.item_name));
+                assertFalse(reportPhoto.exists());
+                assertFalse(proofPhoto.exists());
+                application.worker.submit(() -> {
+                    assertNull(database.dao().report(ids[0]));
+                    assertNull(database.dao().secret(ids[0], ids[4]));
+                    assertTrue(database.dao().history(ids[0]).isEmpty());
+                    assertNull(database.dao().claim(ids[1]));
+                    assertNull(application.claims.pickupCode(ids[2], ids[1]));
+                    assertNotNull(database.dao().report(ids[3]));
+                    return null;
+                }).get(15, TimeUnit.SECONDS);
+            }
+        } finally {
+            database.close();
+            reportPhoto.delete();
+            proofPhoto.delete();
+        }
+    }
+
     private FindItDatabase connectTestDatabase() {
         application = (FindItApplication) RuntimeEnvironment.getApplication();
         FindItDatabase database = Room.inMemoryDatabaseBuilder(application, FindItDatabase.class).build();
@@ -206,6 +302,12 @@ public final class FindItUiFlowTest {
             @Override public void clear() { account = 0; }
         });
         return database;
+    }
+
+    private void assertActiveNav(int expected) {
+        for (int tab : new int[]{R.id.nav_home, R.id.nav_report, R.id.nav_claims, R.id.nav_history, R.id.nav_account}) {
+            assertEquals(tab == expected, activity.findViewById(tab).isSelected());
+        }
     }
 
     private void chooseFirstOption() {

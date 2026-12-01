@@ -17,17 +17,20 @@ public final class FindItApplication extends Application {
     public ClaimService claims;
     public HandoverService handover;
     public HistoryService history;
+    public ModerationService moderation;
     private RoomRepositories storage;
 
     @Override public void onCreate() {
         super.onCreate();
-        FindItDatabase database = Room.databaseBuilder(this, FindItDatabase.class, "findit.db").build();
+        FindItDatabase database = Room.databaseBuilder(this, FindItDatabase.class, "findit.db")
+                .addMigrations(FindItDatabase.ADD_ACCOUNT_ROLE).build();
         connect(database, new KeystoreSession(this));
     }
 
     void connect(FindItDatabase database, SessionStore sessionStore) {
         storage = new RoomRepositories(database);
-        auth = new AuthService(storage, sessionStore, new PasswordHasher());
+        auth = new AuthService(storage, sessionStore, new PasswordHasher(), DemoAdminConfig.PASSWORD_HASH);
+        moderation = new ModerationService(auth, storage, new PhotoStore(this)::discard);
         items = new ItemService(storage, storage);
         claims = new ClaimService(storage, storage, storage);
         handover = new HandoverService(storage, storage, storage);

@@ -16,21 +16,21 @@
             <FrameLayout android:id="@+id/screen_holder" android:layout_width="match_parent" android:layout_height="wrap_content" android:focusableInTouchMode="true"/>
         </ScrollView>
         <LinearLayout android:id="@+id/nav" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:background="@color/white" android:visibility="gone">
+            android:orientation="horizontal" android:background="@color/aqua" android:visibility="gone">
             <android.widget.ImageButton android:id="@+id/nav_home" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1"
-    android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_home" android:scaleType="center"
+    android:background="@drawable/bg_nav_tab" android:src="@drawable/ic_home" android:scaleType="center"
     android:contentDescription="@string/home" android:tooltipText="@string/home"/>
 <android.widget.ImageButton android:id="@+id/nav_report" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1"
-    android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_add" android:scaleType="center"
+    android:background="@drawable/bg_nav_tab" android:src="@drawable/ic_add" android:scaleType="center"
     android:contentDescription="@string/report" android:tooltipText="@string/report"/>
 <android.widget.ImageButton android:id="@+id/nav_claims" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1"
-    android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_shield" android:scaleType="center"
+    android:background="@drawable/bg_nav_tab" android:src="@drawable/ic_shield" android:scaleType="center"
     android:contentDescription="@string/claims" android:tooltipText="@string/claims"/>
 <android.widget.ImageButton android:id="@+id/nav_history" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1"
-    android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_clock" android:scaleType="center"
+    android:background="@drawable/bg_nav_tab" android:src="@drawable/ic_clock" android:scaleType="center"
     android:contentDescription="@string/history" android:tooltipText="@string/history"/>
 <android.widget.ImageButton android:id="@+id/nav_account" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1"
-    android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_person" android:scaleType="center"
+    android:background="@drawable/bg_nav_tab" android:src="@drawable/ic_person" android:scaleType="center"
     android:contentDescription="@string/account" android:tooltipText="@string/account"/>
         </LinearLayout>
     </LinearLayout>

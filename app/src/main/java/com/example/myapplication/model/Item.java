@@ -2,7 +2,7 @@ package com.example.myapplication.model;
 
 import java.time.LocalDate;
 
-public abstract class Item {
+public abstract class  Item {
     public enum Type {
         LOST("Hilang"), FOUND("Ditemukan");
 

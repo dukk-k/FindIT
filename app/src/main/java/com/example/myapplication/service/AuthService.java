@@ -9,14 +9,30 @@ import java.util.Locale;
 import static com.example.myapplication.service.Validation.*;
 
 public final class AuthService {
+    private static final String DEMO_EMAIL = "admin@findit.test";
+    private final String demoPasswordHash;
     private final UserRepository users;
     private final SessionStore sessions;
     private final PasswordHasher passwords;
 
     public AuthService(UserRepository users, SessionStore sessions, PasswordHasher passwords) {
+        this(users, sessions, passwords, null);
+    }
+
+    public AuthService(UserRepository users, SessionStore sessions, PasswordHasher passwords,
+                       String demoPasswordHash) {
+        this.demoPasswordHash = demoPasswordHash;
         this.users = users;
         this.sessions = sessions;
         this.passwords = passwords;
+    }
+
+    public boolean initializeDemoAdmin() {
+        if (demoPasswordHash == null) return true;
+        users.insertDemoAdmin(DEMO_EMAIL, demoPasswordHash);
+        Credentials credentials = users.credentials(DEMO_EMAIL);
+        User admin = credentials == null ? null : users.profile(credentials.userId);
+        return admin != null && admin.isAdmin();
     }
 
     public User current() {
@@ -26,6 +42,7 @@ public final class AuthService {
 
     public User register(String name, String email, String phone, String password, String confirmation) {
         String validEmail = email(email);
+        require(demoPasswordHash == null || !DEMO_EMAIL.equals(validEmail), "Email ini khusus akun admin demo.");
         validatePassword(password, confirmation);
         long id = users.register(required(name, 80, "Nama lengkap"), validEmail, phone(phone),
                 passwords.hash(password));
@@ -50,6 +67,8 @@ public final class AuthService {
     }
 
     public void changePassword(User user, String current, String password, String confirmation) {
+        User account = users.profile(user.id());
+        require(account != null && !account.isAdmin(), "Kata sandi admin demo tidak dapat diubah.");
         validatePassword(password, confirmation);
         Credentials credentials = users.credentials(user.email());
         require(credentials != null && current.length() <= 128 && passwords.matches(current, credentials.hash),

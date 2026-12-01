@@ -21,6 +21,8 @@
     <string name="report_title">Lapor Barang</string>
     <string name="lookup_title">Cari Barang</string>
     <string name="browse_filter">Filter</string>
+    <string name="browse_filter_title">Filter barang</string>
+    <string name="browse_all_categories">Semua kategori</string>
     <string name="browse_filter_active">Filter aktif</string>
     <string name="browse_empty">Belum ada laporan. Buat laporan pertama dari tab Lapor.</string>
     <string name="browse_no_matches">Tidak ada barang yang cocok dengan pencarian dan filter.</string>

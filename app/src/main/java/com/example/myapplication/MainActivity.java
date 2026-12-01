@@ -111,7 +111,14 @@ public final class MainActivity extends AppCompatActivity {
             findViewById(navIds[i]).setOnClickListener(view -> go(destination));
         }
 
-        run(services.auth::current, account -> {
+        run(() -> {
+            if (!services.auth.initializeDemoAdmin()) {
+                runOnUiThread(() -> {
+                    if (!isDestroyed()) toast(getString(R.string.demo_admin_conflict));
+                });
+            }
+            return services.auth.current();
+        }, account -> {
             user = account;
             Page initial = account == null ? Page.LOGIN : Page.HOME;
             if (saved != null && saved.getString("page") != null) {
@@ -309,7 +316,7 @@ public final class MainActivity extends AppCompatActivity {
     private void highlight(int id, boolean active) {
         ImageButton tab = findViewById(id);
         tab.setSelected(active);
-        tab.setColorFilter(getColor(active ? R.color.deep_teal : R.color.ink));
+        tab.setColorFilter(getColor(active ? R.color.white : R.color.ink));
     }
 
     public int dp(float amount) {

@@ -8,6 +8,12 @@ Gunakan Android Studio atau jalankan `./gradlew :app:assembleDebug`. APK debug b
 
 Alur demo menggunakan dua akun pada **satu instalasi**. Buat laporan Ditemukan di akun penemu, keluar, lalu ajukan klaim dengan akun pemilik. Masuk sebagai penemu dan periksa bukti di **Klaim → Kelola Klaim**. Setelah menyetujui klaim, ambil kode dari **Klaim Saya** di akun pemilik. Masukkan kode tersebut sebagai penemu ketika barang diserahkan.
 
+## Demo moderasi admin
+
+Di APK debug, masuk dengan email `admin@findit.test` dan kata sandi `FindItDemo!26`. Buka **Daftar Barang**, pilih satu laporan uji, lalu tekan **Hapus Laporan**. Konfirmasi akan menghapus laporan dan seluruh klaim, kode, foto, serta riwayat terkait. Gunakan data contoh saat presentasi.
+
+Akun bawaan ini khusus build debug dan dibuat otomatis di penyimpanan lokal. Jika email tersebut sudah dipakai akun biasa pada instalasi lama, aplikasi menampilkan pesan konflik dan mempertahankan akun lama beserta datanya. Gunakan instalasi demo lain untuk mencoba akun admin dalam kondisi tersebut.
+
 ## Struktur dan OOP
 
 | Package | Tanggung jawab |

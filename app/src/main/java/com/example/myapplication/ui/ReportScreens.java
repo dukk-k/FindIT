@@ -11,7 +11,6 @@ import androidx.core.view.WindowInsetsCompat;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import com.example.myapplication.MainActivity;
 import com.example.myapplication.MainActivity.Page;
 import com.example.myapplication.R;
@@ -22,8 +21,6 @@ import java.util.Arrays;
 
 public final class ReportScreens extends Screen {
     private static final Item.Category[] CATEGORIES = Item.Category.values();
-    private static final ReportStatus[] FILTERS = { ReportStatus.LOST, ReportStatus.FOUND, ReportStatus.PENDING,
-            ReportStatus.PICKUP, ReportStatus.RETURNED };
     private static final int[] FORM_FIELDS = { R.id.name, R.id.color, R.id.location, R.id.description, R.id.brand, R.id.markers };
     private final DateTimeFormatter inputDate = DateTimeFormatter.ofPattern("dd/MM/yyyy", INDONESIAN);
     private BrowseState home = new BrowseState();
@@ -91,19 +88,18 @@ public final class ReportScreens extends Screen {
     private void refresh(View root, BrowseState state, boolean restoreScroll) {
         tabs(root, state.type == null ? R.id.all : state.type == Item.Type.LOST ? R.id.lost : R.id.found,
                 R.id.all, R.id.lost, R.id.found);
-        text(root, R.id.filter, host.getString(state.category == null && state.status == null
+        text(root, R.id.filter, host.getString(state.category == null
                 ? R.string.browse_filter : R.string.browse_filter_active));
         int serial = ++request;
         String keyword = state.keyword;
         Item.Type type = state.type;
         Item.Category category = state.category;
-        ReportStatus status = state.status;
-        host.query(() -> host.services().items.browse(keyword, type, category, status), items -> {
+        host.query(() -> host.services().items.browse(keyword, type, category, null), items -> {
             if (serial != request) return;
             LinearLayout list = root.findViewById(R.id.results);
             list.removeAllViews();
             if (items.isEmpty()) {
-                boolean filtered = !keyword.isEmpty() || type != null || category != null || status != null;
+                boolean filtered = !keyword.isEmpty() || type != null || category != null;
                 message(list, host.getString(filtered ? R.string.browse_no_matches : R.string.browse_empty));
                 list.getChildAt(0).setBackgroundResource(R.drawable.bg_list_empty);
             }
@@ -112,32 +108,16 @@ public final class ReportScreens extends Screen {
         });
     }
 
-    private void filters(View root, BrowseState state) {
-        String[] labels = {"Kategori · " + (state.category == null ? "Semua" : state.category.label),
-                "Status · " + (state.status == null ? "Semua" : state.status.label)};
-        new AlertDialog.Builder(host).setTitle("Filter barang").setItems(labels, (dialog, which) -> {
-            if (which == 0) {
-                String[] entries = new String[CATEGORIES.length + 1];
-                entries[0] = "Semua kategori";
-                for (int i = 0; i < CATEGORIES.length; i++) entries[i + 1] = CATEGORIES[i].label;
-                choose("Kategori", entries, state.category == null ? 0 : state.category.ordinal() + 1, selected -> {
-                    state.category = selected == 0 ? null : CATEGORIES[selected - 1];
-                    refresh(root, state, false);
-                });
-            } else {
-                String[] entries = new String[FILTERS.length + 1];
-                entries[0] = "Semua status";
-                for (int i = 0; i < FILTERS.length; i++) entries[i + 1] = FILTERS[i].label;
-                choose("Status", entries, Arrays.asList(FILTERS).indexOf(state.status) + 1, selected -> {
-                    state.status = selected == 0 ? null : FILTERS[selected - 1];
-                    refresh(root, state, false);
-                });
-            }
-        }).setNeutralButton("Reset", (dialog, which) -> {
-            state.category = null;
-            state.status = null;
+private void filters(View root, BrowseState state) {
+        String[] entries = new String[CATEGORIES.length + 1];
+        entries[0] = host.getString(R.string.browse_all_categories);
+        for (int i = 0; i < CATEGORIES.length; i++) entries[i + 1] = CATEGORIES[i].label;
+
+        int current = state.category == null ? 0 : state.category.ordinal() + 1;
+        choose(host.getString(R.string.browse_filter_title), entries, current, selected -> {
+            state.category = selected == 0 ? null : CATEGORIES[selected - 1];
             refresh(root, state, false);
-        }).setNegativeButton("Batal", null).show();
+        });
     }
 
     public void report() {
@@ -212,6 +192,22 @@ public final class ReportScreens extends Screen {
 
     private void bindDetail(View root, Detail detail, long actor) {
         Item item = detail.item;
+        if (host.user().isAdmin()) {
+            visible(root, R.id.delete_report, true);
+            button(root, R.id.delete_report, v -> new androidx.appcompat.app.AlertDialog.Builder(host)
+                    .setTitle(R.string.delete_report)
+                    .setMessage(host.getString(R.string.delete_report_confirm, item.name()))
+                    .setNegativeButton(R.string.moderation_cancel, null)
+                    .setPositiveButton(R.string.delete_report, (dialog, which) ->
+                            host.submit(v, () -> {
+                                host.services().moderation.deleteReport(item.id());
+                                return null;
+                            }, ignored -> {
+                                host.go(Page.HOME);
+                                host.toast(host.getString(R.string.delete_report_done));
+                            }))
+                    .show());
+        }
         text(root, R.id.item_name, item.name());
         TextView status = root.findViewById(R.id.item_status);
         badge(status, item.status().label, statusColor(item.status()), statusInk(item.status()));
@@ -286,14 +282,12 @@ public final class ReportScreens extends Screen {
         String keyword = "";
         Item.Type type;
         Item.Category category;
-        ReportStatus status;
 
         Bundle save() {
             Bundle state = new Bundle();
             state.putString("keyword", keyword);
             if (type != null) state.putString("type", type.name());
             if (category != null) state.putString("category", category.name());
-            if (status != null) state.putString("status", status.name());
             return state;
         }
 
@@ -303,7 +297,6 @@ public final class ReportScreens extends Screen {
                 state.keyword = saved.getString("keyword", "");
                 state.type = restored(saved, "type", Item.Type.class);
                 state.category = restored(saved, "category", Item.Category.class);
-                state.status = restored(saved, "status", ReportStatus.class);
             }
             return state;
         }

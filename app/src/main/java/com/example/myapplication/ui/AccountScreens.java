@@ -20,7 +20,8 @@ public final class AccountScreens extends Screen {
         text(root, R.id.name, user.name());
         text(root, R.id.contact, user.email() + "\n" + user.phone());
         button(root, R.id.edit_profile, v -> host.go(Page.PROFILE));
-        button(root, R.id.change_password, v -> host.go(Page.PASSWORD));
+        visible(root, R.id.change_password, !user.isAdmin());
+        if (!user.isAdmin()) button(root, R.id.change_password, v -> host.go(Page.PASSWORD));
         button(root, R.id.view_history, v -> host.go(Page.HISTORY));
         button(root, R.id.logout, v -> new AlertDialog.Builder(host).setTitle("Keluar dari akun?")
                 .setNegativeButton("Batal", null).setPositiveButton("Keluar", (dialog, which) ->

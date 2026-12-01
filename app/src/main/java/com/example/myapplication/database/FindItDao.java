@@ -12,10 +12,10 @@ import java.util.List;
 public interface FindItDao {
     final class Profile {
         public long id;
-        public String name, email, phone;
+        public String name, email, phone, role;
     }
 
-    @Query("SELECT id, name, email, phone FROM accounts WHERE id = :id")
+    @Query("SELECT id, name, email, phone, role FROM accounts WHERE id = :id")
     Profile profile(long id);
 
     @Query("SELECT name FROM accounts WHERE id = :id")
@@ -31,6 +31,24 @@ public interface FindItDao {
 
     @Query("UPDATE accounts SET passwordHash = :hash WHERE id = :id")
     void password(long id, String hash);
+
+    @Query("SELECT photo FROM claims WHERE itemId = :id AND photo != ''")
+    List<String> claimPhotos(long id);
+
+    @Query("DELETE FROM pickup_codes WHERE claimId IN (SELECT id FROM claims WHERE itemId = :id)")
+    void deleteReportCodes(long id);
+
+    @Query("DELETE FROM claims WHERE itemId = :id")
+    void deleteReportClaims(long id);
+
+    @Query("DELETE FROM found_details WHERE itemId = :id")
+    void deleteReportDetails(long id);
+
+    @Query("DELETE FROM status_history WHERE itemId = :id")
+    void deleteReportHistory(long id);
+
+    @Query("DELETE FROM reports WHERE id = :id")
+    int deleteReport(long id);
 
     @Insert long insert(Report report);
 

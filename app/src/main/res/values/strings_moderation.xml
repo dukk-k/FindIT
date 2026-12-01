@@ -1,0 +1,7 @@
+<resources>
+    <string name="delete_report">Hapus Laporan</string>
+    <string name="delete_report_confirm">Hapus permanen laporan “%1$s” beserta klaim, kode pengambilan, foto, dan riwayatnya?</string>
+    <string name="delete_report_done">Laporan berhasil dihapus.</string>
+    <string name="moderation_cancel">Batal</string>
+    <string name="demo_admin_conflict">Email admin demo admin@findit.test sudah dipakai oleh akun biasa. Akun itu tetap menjadi pengguna biasa.</string>
+</resources>

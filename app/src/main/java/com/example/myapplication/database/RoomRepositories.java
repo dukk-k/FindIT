@@ -22,7 +22,7 @@ public final class RoomRepositories implements UserRepository, ItemRepository, C
 
     @Override public User profile(long id) {
         FindItDao.Profile row = dao.profile(id);
-        return row == null ? null : new User(row.id, row.name, row.email, row.phone);
+        return row == null ? null : new User(row.id, row.name, row.email, row.phone, User.Role.valueOf(row.role));
     }
 
     @Override public String displayName(long id) { return dao.displayName(id); }
@@ -35,6 +35,15 @@ public final class RoomRepositories implements UserRepository, ItemRepository, C
         row.phone = phone;
         row.passwordHash = passwordHash;
         return dao.register(row);
+    }
+
+    @Override public void insertDemoAdmin(String email, String passwordHash) {
+        Account row = new Account();
+        row.name = "Admin Kampus";
+        row.email = email;
+        row.role = User.Role.ADMIN.name();
+        row.passwordHash = passwordHash;
+        dao.register(row);
     }
 
     @Override public void updateProfile(long id, String name, String phone) { dao.profile(id, name, phone); }
@@ -56,6 +65,21 @@ public final class RoomRepositories implements UserRepository, ItemRepository, C
     }
 
     @Override public Item get(long id) { return toItem(dao.report(id)); }
+
+    @Override public List<String> deleteWithRelatedData(long id) {
+        return database.runInTransaction(() -> {
+            Report report = dao.report(id);
+            if (report == null) throw new IllegalArgumentException("Laporan sudah tidak tersedia.");
+            List<String> photos = new java.util.ArrayList<>(dao.claimPhotos(id));
+            if (!report.photo.isEmpty()) photos.add(report.photo);
+            dao.deleteReportCodes(id);
+            dao.deleteReportClaims(id);
+            dao.deleteReportDetails(id);
+            dao.deleteReportHistory(id);
+            dao.deleteReport(id);
+            return photos;
+        });
+    }
 
     @Override public List<Item> browse(String keyword, Item.Type type, Item.Category category, ReportStatus status) {
         return dao.browse(keyword.toLowerCase(Locale.ROOT), key(type), key(category), key(status))

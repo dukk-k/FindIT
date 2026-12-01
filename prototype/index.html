@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Prototipe FindIt Campus untuk mencoba alur barang hilang dan ditemukan.">
+<meta name="theme-color" content="#0b797f">
+<title>FindIt Campus · Prototipe</title>
+<style>
+:root {
+  color-scheme: light;
+  --teal: #0b797f;
+  --dark-teal: #006d74;
+  --aqua: #d6f2f3;
+  --mat: #ebf5f5;
+  --line: #d7e8ea;
+  --outline: #28878b;
+  --ink: #142329;
+  --muted: #506171;
+  --yellow: #fff3c1;
+  --amber: #765000;
+  --green-bg: #cbf2bd;
+  --green: #225824;
+  --paper: #fff;
+  --radius: 18px;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--mat); color: var(--ink); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--dark-teal);
+  outline-offset: 3px;
+}
+button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  width: min(100%, 37rem);
+  height: 100vh;
+  height: 100dvh;
+  margin-inline: auto;
+  overflow: hidden;
+  background: var(--paper);
+}
+.header {
+  position: relative;
+  isolation: isolate;
+  min-height: 68px;
+  padding: 10px 17px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  background: var(--teal);
+  overflow: hidden;
+}
+.header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 14px -44px auto auto;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  background: #11868c;
+  pointer-events: none;
+}
+.header h1 {
+  font-size: clamp(1.32rem, 5.25vw, 1.65rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  font-weight: 760;
+  margin: 0;
+}
+.wordmark { width: 70px; height: auto; margin-inline-start: auto; flex: none; }
+.back {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 44px;
+  margin-inline-start: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: white;
+}
+.back:focus-visible, .segment button:focus-visible { outline-color: var(--ink); }
+.icon { width: 22px; height: 22px; flex: none; vertical-align: middle; }
+.back:hover { background: rgb(255 255 255 / .15); }
+.screen {
+  overflow: auto;
+  padding: 17px 17px 26px;
+  overscroll-behavior-y: contain;
+}
+.demo-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 15px;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+.demo-note::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  flex: none;
+}
+.search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.search-field, .search-launch, .filter-button {
+  white-space: normal;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  min-height: 47px;
+  padding: 8px 11px;
+  border: 1px solid var(--outline);
+  border-radius: 21px;
+  background: white;
+  color: var(--dark-teal);
+  text-align: start;
+}
+.search-field:focus-within { outline: 2px solid var(--dark-teal); outline-offset: 1px; }
+.search-field input {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  outline: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: .875rem;
+}
+.search-launch { font-size: .875rem; color: var(--muted); }
+.search-launch .icon { color: var(--dark-teal); }
+.filter-button { font-size: .875rem; font-weight: 680; }
+.filter-button.is-active { background: var(--aqua); }
+.segment {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border-radius: 25px;
+  background: var(--teal);
+}
+.segment button {
+  flex: 1;
+  min-width: 0;
+  min-height: 43px;
+  border: 0;
+  border-radius: 21px;
+  background: transparent;
+  color: white;
+  font-size: .875rem;
+  font-weight: 680;
+  padding: 5px 4px;
+  overflow-wrap: anywhere;
+}
+.segment button[aria-pressed="true"] {
+  color: var(--dark-teal);
+  background: white;
+}
+.filter-summary, .result-count { margin: 0 0 10px; color: var(--muted); font-size: .8125rem; }
+.filter-summary strong { color: var(--dark-teal); }
+.result-count { min-height: 1.25em; }
+.rows { display: grid; gap: 9px; }
+.item-card {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 53px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  min-height: 84px;
+  padding: 10px 11px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  text-align: start;
+}
+.item-card:hover { border-color: var(--outline); }
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 53px;
+  height: 53px;
+  color: var(--dark-teal);
+  background: var(--aqua);
+  border-radius: 11px;
+}
+.thumb .icon { width: 26px; height: 26px; }
+.thumb.warm { color: var(--amber); background: var(--yellow); }
+.item-copy { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.item-name { font-weight: 720; font-size: .975rem; line-height: 1.25; }
+.item-meta { color: var(--muted); font-size: .8125rem; line-height: 1.35; }
+.item-card > .icon { width: 16px; color: var(--muted); }
+.badge {
+  display: inline-block;
+  justify-self: start;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--dark-teal);
+  background: var(--aqua);
+  font-size: .8125rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.badge.pending { color: var(--amber); background: var(--yellow); }
+.badge.returned { color: var(--green); background: var(--green-bg); }
+.empty, .note {
+  border: 1px solid var(--outline);
+  border-radius: var(--radius);
+  padding: 13px 14px;
+  margin: 0;
+  color: var(--muted);
+  font-size: .9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.note { color: var(--ink); background: var(--aqua); border-color: var(--line); }
+.note.caution { color: #503800; background: var(--yellow); border-color: transparent; }
+.form { display: grid; gap: 13px; }
+.form label { display: grid; align-content: start; gap: 5px; min-width: 0; color: var(--muted); font-size: .875rem; font-weight: 650; }
+.form input, .form select, .form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 47px;
+  padding: 10px 12px;
+  border: 1px solid var(--outline);
+  border-radius: 16px;
+  background: white;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.form input[type="date"] { padding-inline: 8px; }
+.form textarea { min-height: 85px; resize: vertical; }
+.form select {
+  appearance: none;
+  padding-right: 30px;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--dark-teal) 50%) right 16px center / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--dark-teal) 50%, transparent 50%) right 11px center / 5px 5px no-repeat,
+    white;
+}
+.form .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.help { color: var(--muted); font-size: .8125rem; line-height: 1.45; margin: -3px 0 0; }
+.primary, .secondary {
+  min-height: 48px;
+  padding: 9px 15px;
+  border: 1px solid var(--teal);
+  border-radius: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.primary { color: white; background: var(--teal); }
+.primary:hover { background: var(--dark-teal); }
+.secondary { color: var(--dark-teal); background: white; }
+.secondary:hover, .filter-button:hover { background: var(--aqua); }
+.photo-tile {
+  min-height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--dark-teal);
+  background: white;
+  border: 1px solid var(--outline);
+  border-radius: 20px;
+  font-size: .925rem;
+  font-weight: 690;
+  padding: 10px;
+}
+.photo-tile .thumb { width: 42px; height: 42px; }
+.secret {
+  display: grid;
+  gap: 10px;
+  padding: 13px;
+  background: var(--yellow);
+  border: 0;
+  border-radius: 15px;
+  margin: 0;
+  min-inline-size: 0;
+}
+.secret h2 { display: flex; align-items: center; gap: 7px; font-size: 1rem; margin: 0; }
+.detail { display: grid; gap: 13px; }
+.detail-visual {
+  display: grid;
+  place-items: center;
+  height: 137px;
+  border-radius: 17px;
+  background: var(--aqua);
+  color: var(--dark-teal);
+}
+.detail-visual .icon { width: 61px; height: 61px; stroke-width: 1.3; }
+.detail-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.detail h2, .detail h3 { margin: 0; letter-spacing: -.02em; }
+.detail h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
+.detail h3 { font-size: 1.06rem; }
+.detail-data { display: grid; gap: 8px; margin: 0; font-size: .9375rem; }
+.detail-data div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; }
+.detail-data dt { color: var(--muted); }
+.detail-data dd { margin: 0; font-weight: 570; overflow-wrap: anywhere; }
+.description { margin: 0; color: var(--muted); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.detail .secondary { width: 100%; }
+.site-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  padding: 4px 6px max(5px, env(safe-area-inset-bottom));
+  background: var(--aqua);
+}
+.site-nav button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 55px;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: .8125rem;
+  font-weight: 590;
+  padding: 3px 2px;
+}
+.nav-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; }
+.site-nav button[aria-current="page"] { color: var(--dark-teal); font-weight: 710; }
+.site-nav button[aria-current="page"] .nav-icon { color: white; background: var(--dark-teal); }
+.status-pop {
+  position: fixed;
+  z-index: 2;
+  inset: auto 14px max(79px, calc(env(safe-area-inset-bottom) + 72px));
+  width: max-content;
+  max-width: min(calc(100% - 28px), 32rem);
+  margin-inline: auto;
+  background: var(--ink);
+  color: white;
+  border-radius: 13px;
+  padding: 10px 14px;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+dialog {
+  width: min(92vw, 28rem);
+  max-height: min(83vh, 38rem);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  padding: 16px;
+  background: white;
+  color: var(--ink);
+}
+dialog::backdrop { background: rgb(8 31 34 / .50); }
+dialog h2 { font-size: 1.17rem; margin: 0 0 12px; letter-spacing: -.02em; }
+.dialog-options { display: grid; gap: 5px; }
+.dialog-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 7px 9px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid transparent;
+}
+.dialog-option[aria-current="true"], .dialog-option:hover { background: var(--aqua); color: var(--dark-teal); }
+.dialog-option:focus-visible { outline-offset: -1px; }
+.dialog-option .check { margin-inline-start: auto; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 12px 0 0; }
+.dialog-actions button { min-height: 43px; }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (min-width: 650px) {
+  body { padding: 22px 16px; }
+  .app {
+    height: calc(100vh - 44px);
+    height: calc(100dvh - 44px);
+    border: 1px solid #cce2e4;
+    border-radius: 21px;
+  }
+  .header { padding-inline: 21px; }
+  .screen { padding-inline: 21px; }
+  .status-pop { bottom: 98px; }
+}
+@media (max-width: 360px) {
+  .screen { padding-inline: 12px; }
+  .search-row { gap: 6px; }
+  .search-field, .search-launch, .filter-button { padding-inline: 8px; }
+  .search-field .icon, .search-launch .icon, .filter-button .icon { width: 18px; height: 18px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <button type="button" class="back" id="back" data-action="back" aria-label="Kembali" hidden>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 5-7 7 7 7M4 12h16"/></svg>
+    </button>
+    <h1 id="page-title">Daftar Barang</h1>
+    <svg class="wordmark" viewBox="0 0 227 120" role="img" aria-label="FindIt Campus"><path fill="#fff" fill-rule="evenodd" d="M0,10H39V22H13V34H35V46H13V65H0ZM46,26H59V65H46ZM52.5,8A7.5,7.5 0,1 0,52.5 23A7.5,7.5 0,1 0,52.5 8ZM67,26H79V31C82,27 86,25 92,25C102,25 108,32 108,43V65H95V45C95,39 92,36 87,36C82,36 79,40 79,46V65H67ZM144,8H157V65H144V60C140,64 136,66 130,66C119,66 111,57 111,46C111,34 119,25 130,25C136,25 141,27 144,31ZM134,36C128,36 124,40 124,46C124,52 128,56 134,56C140,56 144,52 144,46C144,40 140,36 134,36ZM194,14H207V26H217V37H207V49C207,54 210,55 217,54V65H210C199,65 194,60 194,50V37H189V26H194Z"/><path fill="#ff8300" fill-rule="evenodd" d="M169,10A18,18 0,1 1,169 46A18,18 0,1 1,169 10ZM169,18A10,10 0,1 0,169 38A10,10 0,1 0,169 18ZM172,43L182,38L193,58Q196,65 190,68Q184,71 181,65Z"/><path fill="#ff8300" fill-rule="evenodd" d="M21,70C30,70 37,75 40,83H30C28,79 25,77 21,77C14,77 10,82 10,89C10,96 14,101 21,101C25,101 28,99 30,95H40C37,103 30,108 21,108C9,108 1,100 1,89C1,78 9,70 21,70ZM63,79H72V107H63V104C60,107 57,108 53,108C45,108 40,102 40,93C40,85 45,79 53,79C57,79 61,80 63,83ZM56,86C52,86 49,89 49,93C49,98 52,101 56,101C60,101 63,98 63,93C63,89 60,86 56,86ZM76,79H85V83C87,80 90,79 94,79C98,79 102,81 104,84C106,81 110,79 115,79C122,79 127,84 127,92V107H118V93C118,89 116,87 113,87C109,87 107,89 107,93V107H98V93C98,89 96,87 93,87C89,87 85,89 85,93V107H76ZM132,79H141V83C144,80 147,79 151,79C159,79 164,85 164,93C164,102 159,108 151,108C147,108 143,106 141,104V118H132ZM148,86C144,86 141,89 141,93C141,98 144,101 148,101C152,101 155,98 155,93C155,89 152,86 148,86ZM168,79H177V93C177,98 179,100 183,100C187,100 189,97 189,93V79H198V107H189V104C187,107 184,108 180,108C172,108 168,103 168,95ZM208,98C209,101 211,102 214,102C217,102 218,101 218,100C218,98 216,98 213,97C206,96 202,94 202,88C202,83 207,79 214,79C221,79 226,83 226,88H218C217,86 216,85 214,85C212,85 210,86 210,87C210,89 213,90 217,90C223,91 227,94 227,99C227,105 222,108 214,108C207,108 202,104 201,98Z"/></svg>
+  </header>
+  <main id="screen" class="screen" aria-labelledby="page-title"></main>
+  <nav id="site-nav" class="site-nav" aria-label="Navigasi utama"></nav>
+</div>
+<div id="feedback" class="status-pop" role="status" hidden></div>
+<dialog id="choices" aria-labelledby="choice-title">
+  <h2 id="choice-title"></h2>
+  <div id="choice-content" class="dialog-options"></div>
+  <form method="dialog" class="dialog-actions"><button class="secondary">Batal</button></form>
+</dialog>
+<noscript>Aktifkan JavaScript di browser untuk mencoba prototipe FindIt Campus.</noscript>
+<script>
+"use strict";
+
+const ICON = {
+  home: '<path d="M3 10 12 3l9 7M5 9v12h5v-6h4v6h5V9"/>',
+  add: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8m-4-4v8"/>',
+  shield: '<path d="m12 2 8 4v6c0 4-3 7-8 10-5-3-8-6-8-10V6l8-4Z"/><path d="m8 12 3 3 5-6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+  search: '<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>',
+  filter: '<path d="M3 6h18M6 12h12m-9 6h6"/>',
+  next: '<path d="m9 5 7 7-7 7"/>',
+  check: '<path d="m5 12 5 5L19 7"/>',
+  camera: '<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+  earbuds: '<path d="M10 7a4 4 0 1 0-4 4h1v6a1.5 1.5 0 0 0 3 0V7Zm4 0a4 4 0 1 1 4 4h-1v6a1.5 1.5 0 0 1-3 0V7Z"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m4 6 13-3v3m4 5h-6a2 2 0 0 0 0 4h6m-5-2h.1"/>',
+  bottle: '<path d="M10 3h4v4l3 3v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9l3-3V3ZM7 12h10m-10 5h10"/>',
+  card: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M6 16c0-1.5 1-3 3-3s3 1.5 3 3m2-6h4m-4 4h4"/>',
+  umbrella: '<path d="M3 12a9 9 0 0 1 18 0H3Zm9 0v6a2 2 0 0 0 4 0"/><path d="M12 3v2"/>',
+  keys: '<circle cx="8" cy="9" r="4"/><path d="m11 12 8 8m-2-2 2-2m-5-1 2-2"/>',
+  box: '<path d="m12 3 9 5v8l-9 5-9-5V8Zm0 9 9-4m-9 4-9-4m9 4v9"/>'
+};
+
+const CATEGORIES = ["Elektronik", "Aksesori", "Dokumen", "Pakaian", "Perlengkapan", "Lainnya"];
+const PICTURES = [
+  { id: "earbuds", label: "Earbuds" },
+  { id: "wallet", label: "Dompet" },
+  { id: "bottle", label: "Botol minum" }
+];
+const NAV = [
+  ["browse", "Daftar Barang", "home"],
+  ["report", "Lapor", "add"],
+  ["claims", "Klaim", "shield"],
+  ["history", "Riwayat", "clock"]
+];
+
+const records = [
+  { id: 1, name: "Earbuds nirkabel", kind: "found", category: "Elektronik", color: "Hitam", location: "Perpustakaan", date: "2026-11-19", description: "Ditemukan di dekat meja baca lantai dua.", picture: "earbuds" },
+  { id: 2, name: "Dompet kulit", kind: "lost", category: "Aksesori", color: "Cokelat", location: "Kantin", date: "2026-11-19", description: "Kemungkinan tertinggal di dekat kasir.", picture: "wallet" },
+  { id: 3, name: "Botol minum", kind: "found", category: "Perlengkapan", color: "Biru", location: "Lapangan", date: "2026-11-18", description: "Tertinggal di bangku dekat pintu masuk lapangan.", picture: "bottle" },
+  { id: 4, name: "Kartu mahasiswa", kind: "found", category: "Dokumen", color: "Putih", location: "Gedung A", date: "2026-11-18", description: "Ditemukan di koridor lantai satu.", picture: "card" },
+  { id: 5, name: "Payung lipat", kind: "lost", category: "Perlengkapan", color: "Abu-abu", location: "Parkiran", date: "2026-11-17", description: "Terakhir terlihat di sekitar pintu keluar parkiran.", picture: "umbrella" },
+  { id: 6, name: "Kunci motor", kind: "found", category: "Aksesori", color: "Hitam", location: "Gedung B", date: "2026-11-16", description: "Ditemukan di depan ruang kelas. Barang sudah dikembalikan.", picture: "keys", returned: true }
+];
+const claims = [];
+const state = {
+  page: "browse",
+  browse: { query: "", kind: "all", category: "" },
+  lookup: { query: "", kind: "all", category: "" },
+  draft: newDraft(),
+  itemId: null,
+  detailBack: "browse",
+  historyTab: "reports",
+  idCounter: records.length + 1
+};
+
+const screen = document.getElementById("screen");
+const navigation = document.getElementById("site-nav");
+const title = document.getElementById("page-title");
+const back = document.getElementById("back");
+const dialog = document.getElementById("choices");
+const choices = document.getElementById("choice-content");
+const feedback = document.getElementById("feedback");
+let feedbackTimer;
+
+function icon(name) {
+  return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + (ICON[name] || ICON.box) + '</svg>';
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+function today() {
+  const date = new Date();
+  const twoDigits = number => String(number).padStart(2, "0");
+  return [date.getFullYear(), twoDigits(date.getMonth() + 1), twoDigits(date.getDate())].join("-");
+}
+
+function newDraft() {
+  return { kind: "lost", name: "", category: "", color: "", location: "", date: today(), description: "", brand: "", markers: "", picture: "" };
+}
+
+function prettyDate(value) {
+  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" })
+    .format(new Date(value + "T12:00:00"));
+}
+
+function selectedClaim(id) {
+  return claims.find(claim => claim.itemId === id);
+}
+
+function itemStatus(item) {
+  if (item.returned) return "Sudah Dikembalikan";
+  if (selectedClaim(item.id)) return "Menunggu Klaim";
+  return item.kind === "lost" ? "Hilang" : "Ditemukan";
+}
+
+function badge(item) {
+  const style = item.returned ? " returned" : selectedClaim(item.id) ? " pending" : "";
+  return '<span class="badge' + style + '">' + itemStatus(item) + '</span>';
+}
+
+function thumbnail(item) {
+  const warm = item.picture === "wallet" ? " warm" : "";
+  return '<span class="thumb' + warm + '">' + icon(item.picture) + '</span>';
+}
+
+function row(item, subtitle) {
+  return '<button type="button" class="item-card" data-action="open-item" data-id="' + item.id + '">'
+    + thumbnail(item)
+    + '<span class="item-copy"><span class="item-name">' + escapeHtml(item.name) + '</span>'
+    + '<span class="item-meta">' + escapeHtml(subtitle || (item.location + " · " + prettyDate(item.date))) + '</span>'
+    + badge(item) + '</span>' + icon("next") + '</button>';
+}
+
+function segment(items, action, active, label) {
+  return '<div class="segment" role="group" aria-label="' + label + '">'
+    + items.map(([value, copy]) => '<button type="button" data-action="' + action + '" data-value="' + value
+      + '" aria-pressed="' + (value === active) + '">' + copy + '</button>').join("")
+    + '</div>';
+}
+
+function searchBar(lookupFromForm = false) {
+  const filter = state.page === "lookup" ? state.lookup : state.browse;
+  const search = lookupFromForm
+    ? '<button type="button" class="search-launch" data-action="report-search">' + icon("search") + 'Cari nama, warna, atau lokasi</button>'
+    : '<label class="search-field">' + icon("search")
+      + '<span class="sr">Cari nama, warna, atau lokasi</span><input id="search" type="search" placeholder="Cari nama, warna, atau lokasi" maxlength="120" value="'
+      + escapeHtml(filter.query) + '"></label>';
+  const active = !lookupFromForm && Boolean(filter.category);
+  const action = lookupFromForm ? "report-filter" : "filter";
+  return '<div class="search-row">' + search + '<button type="button" class="filter-button'
+    + (active ? " is-active" : "") + '" data-action="' + action + '">'
+    + icon("filter") + (active ? "Filter aktif" : "Filter") + '</button></div>';
+}
+
+function renderBrowse() {
+  const filter = state.page === "lookup" ? state.lookup : state.browse;
+  screen.innerHTML = (state.page === "browse" ? '<p class="demo-note">Prototipe · Data contoh</p>' : "")
+    + searchBar() + segment([["all", "Semua"], ["lost", "Hilang"], ["found", "Ditemukan"]], "type", filter.kind, "Jenis laporan")
+    + (filter.category ? '<p class="filter-summary">Kategori <strong>' + escapeHtml(filter.category) + '</strong></p>' : "")
+    + '<p id="result-count" class="result-count" role="status"></p><div id="results" class="rows"></div>';
+  renderResults();
+}
+
+function renderResults() {
+  const filter = state.page === "lookup" ? state.lookup : state.browse;
+  const query = filter.query.trim().toLocaleLowerCase("id");
+  const visible = records.filter(item => {
+    const searchable = [item.name, item.color, item.location].join(" ").toLocaleLowerCase("id");
+    return searchable.includes(query)
+      && (filter.kind === "all" || item.kind === filter.kind)
+      && (!filter.category || item.category === filter.category);
+  });
+  document.getElementById("result-count").textContent = visible.length + " laporan";
+  document.getElementById("results").innerHTML = visible.length
+    ? visible.map(item => row(item)).join("")
+    : '<p class="empty">Tidak ada barang yang cocok dengan pencarian dan filter.</p>';
+}
+
+function inputField(label, key, options = {}) {
+  const type = options.type || "text";
+  const maxLength = options.maxLength || 120;
+  return '<label>' + label + '<input name="' + key + '" type="' + type + '" value="' + escapeHtml(state.draft[key]) + '"'
+    + (type === "date" ? ' max="' + today() + '"' : ' maxlength="' + maxLength + '"')
+    + (options.placeholder ? ' placeholder="' + options.placeholder + '"' : "")
+    + (options.required ? ' required' : "") + '></label>';
+}
+
+function renderReport() {
+  const draft = state.draft;
+  const found = draft.kind === "found";
+  const categoryOptions = CATEGORIES.map(category => '<option value="' + category + '"'
+    + (draft.category === category ? " selected" : "") + '>' + category + '</option>').join("");
+  const preview = draft.picture
+    ? thumbnail(draft) + '<span>Foto dipilih · Ganti foto</span>'
+    : icon("camera") + '<span>Tambah foto barang</span>';
+
+  screen.innerHTML = searchBar(true)
+    + segment([["lost", "Hilang"], ["found", "Ditemukan"]], "report-type", draft.kind, "Jenis laporan")
+    + '<form id="report-form" class="form" autocomplete="off">'
+    + '<button type="button" class="photo-tile" data-action="photo">' + preview + '</button>'
+    + '<p class="help">Gunakan data contoh. Foto bersifat opsional.</p>'
+    + inputField("Nama barang", "name", { required: true, placeholder: "Contoh: Dompet cokelat", maxLength: 100 })
+    + '<div class="pair"><label>Jenis<select name="category" required><option value="">Pilih kategori</option>'
+    + categoryOptions + '</select></label>'
+    + inputField("Warna", "color", { required: true, placeholder: "Contoh: Hitam", maxLength: 60 }) + '</div>'
+    + '<div class="pair">' + inputField("Lokasi", "location", { required: true, placeholder: "Perpustakaan" })
+    + inputField("Tanggal", "date", { required: true, type: "date" }) + '</div>'
+    + '<label>Deskripsi<textarea name="description" maxlength="1000" placeholder="'
+    + (found ? "Deskripsi umum tanpa ciri khusus (opsional)" : "Jelaskan barang yang hilang") + '"'
+    + (found ? "" : " required") + '>' + escapeHtml(draft.description) + '</textarea></label>'
+    + (found ? '<section class="secret" aria-labelledby="secret-title"><h2 id="secret-title">'
+      + icon("lock") + 'Informasi rahasia</h2><p class="help">Ciri ini hanya untuk mencocokkan bukti klaim.</p>'
+      + inputField("Merek (opsional)", "brand") + inputField("Ciri khusus", "markers", { required: true, maxLength: 1000 }) + '</section>' : "")
+    + '<button class="primary" type="submit">Kirim Laporan</button></form>';
+}
+
+function renderDetail() {
+  const item = records.find(record => record.id === state.itemId);
+  if (!item) {
+    screen.innerHTML = '<p class="empty">Barang tidak tersedia.</p>';
+    return;
+  }
+  const claim = selectedClaim(item.id);
+  let action = "";
+  if (claim) {
+    action = '<p class="note">Klaim sudah dikirim dan sedang menunggu tinjauan.</p>'
+      + '<button type="button" class="secondary" data-action="nav" data-value="claims">Lihat Klaim Saya</button>';
+  } else if (item.own) {
+    action = '<p class="note">Ini laporan yang kamu buat.</p>';
+  } else if (item.returned) {
+    action = '<p class="note">Barang ini sudah dikembalikan.</p>';
+  } else if (item.kind === "found") {
+    action = '<p class="note caution">Ciri khusus disembunyikan agar penemu bisa memeriksa bukti kepemilikan.</p>'
+      + '<form id="claim-form" class="form" autocomplete="off"><h3>Ajukan Klaim</h3>'
+      + '<label>Bukti kepemilikan<textarea name="proof" maxlength="1000" required placeholder="Contoh: stiker atau goresan pada barang"></textarea></label>'
+      + '<p class="help">Isi dengan ciri fiktif untuk pengujian.</p><button class="primary" type="submit">Kirim Klaim</button></form>';
+  }
+
+  const entries = [["Jenis", item.category], ["Warna", item.color], ["Lokasi", item.location], ["Tanggal", prettyDate(item.date)]];
+  screen.innerHTML = '<article class="detail"><div class="detail-visual">' + icon(item.picture) + '</div>'
+    + '<div class="detail-title"><h2>' + escapeHtml(item.name) + '</h2>' + badge(item) + '</div>'
+    + '<dl class="detail-data">' + entries.map(([key, value]) => '<div><dt>' + key + '</dt><dd>' + escapeHtml(value) + '</dd></div>').join("") + '</dl>'
+    + (item.description ? '<p class="description">' + escapeHtml(item.description) + '</p>' : "") + action + '</article>';
+}
+
+function claimRows() {
+  return claims.map(claim => {
+    const item = records.find(record => record.id === claim.itemId);
+    return row(item, "Diajukan " + prettyDate(claim.date));
+  }).join("");
+}
+
+function renderClaims() {
+  screen.innerHTML = '<div class="rows">' + (claims.length ? claimRows()
+    : '<p class="empty">Belum ada klaim. Buka detail barang temuan untuk mengajukan klaim.</p>'
+      + '<button type="button" class="secondary" data-action="nav" data-value="browse">Lihat Daftar Barang</button>') + '</div>';
+}
+
+function renderHistory() {
+  const reports = records.filter(item => item.own);
+  let rows;
+  if (state.historyTab === "reports") {
+    rows = reports.length ? reports.map(item => row(item)).join("")
+      : '<p class="empty">Laporan yang kamu buat akan muncul di sini.</p>';
+  } else {
+    rows = claims.length ? claimRows() : '<p class="empty">Klaim yang kamu ajukan akan muncul di sini.</p>';
+  }
+  screen.innerHTML = segment([["reports", "Laporan Saya"], ["claims", "Klaim Saya"]], "history-tab",
+    state.historyTab, "Pilih riwayat") + '<div class="rows">' + rows + '</div>';
+}
+
+function render(resetScroll = false) {
+  const titles = { browse: "Daftar Barang", lookup: "Cari Barang", report: "Lapor Barang", detail: "Detail Barang", claims: "Klaim Saya", history: "Riwayat" };
+  title.textContent = titles[state.page];
+  back.hidden = state.page !== "detail" && state.page !== "lookup";
+  const parentPage = state.page === "detail" ? state.detailBack : state.page;
+  const active = parentPage === "lookup" ? "report" : parentPage;
+  navigation.innerHTML = NAV.map(([page, label, glyph]) =>
+    '<button type="button" data-action="nav" data-value="' + page + '"'
+      + (active === page ? ' aria-current="page"' : '') + '><span class="nav-icon">'
+      + icon(glyph) + '</span><span>' + label + '</span></button>').join("");
+  switch (state.page) {
+    case "browse":
+    case "lookup": renderBrowse(); break;
+    case "report": renderReport(); break;
+    case "detail": renderDetail(); break;
+    case "claims": renderClaims(); break;
+    case "history": renderHistory(); break;
+  }
+  if (resetScroll) screen.scrollTop = 0;
+}
+
+function go(page) {
+  if (state.page === page) return;
+  state.page = page;
+  render(true);
+}
+
+function announce(message) {
+  window.clearTimeout(feedbackTimer);
+  feedback.textContent = message;
+  feedback.hidden = false;
+  feedbackTimer = window.setTimeout(() => {
+    feedback.hidden = true;
+    feedback.textContent = "";
+  }, 3600);
+}
+
+function showCategories() {
+  const current = state.page === "lookup" ? state.lookup.category : state.browse.category;
+  document.getElementById("choice-title").textContent = "Filter barang";
+  choices.innerHTML = ["", ...CATEGORIES].map(category =>
+    '<button type="button" class="dialog-option" data-action="choose-category" data-value="' + escapeHtml(category)
+    + '" aria-current="' + (category === current) + '">' + (category || "Semua kategori")
+    + (category === current ? '<span class="check">' + icon("check") + '</span>' : "") + '</button>').join("");
+  dialog.showModal();
+}
+
+function showPhotos() {
+  document.getElementById("choice-title").textContent = "Pilih foto contoh";
+  choices.innerHTML = PICTURES.map(picture =>
+    '<button type="button" class="dialog-option" data-action="choose-photo" data-value="' + picture.id + '">'
+    + thumbnail({ picture: picture.id }) + picture.label + '</button>').join("")
+    + (state.draft.picture ? '<button type="button" class="dialog-option" data-action="choose-photo" data-value="">Hapus foto</button>' : "");
+  dialog.showModal();
+}
+
+function stripWhitespace(value) {
+  return String(value ?? "").trim();
+}
+
+function requireVisibleFields(form) {
+  for (const field of form.querySelectorAll("[required]")) {
+    if (!stripWhitespace(field.value)) {
+      field.setCustomValidity("Isi bagian ini dengan data contoh.");
+      field.reportValidity();
+      return false;
+    }
+  }
+  return true;
+}
+
+function saveReport(form) {
+  if (!requireVisibleFields(form)) return;
+  const draft = state.draft;
+  records.unshift({
+    id: state.idCounter++, own: true, kind: draft.kind, name: stripWhitespace(draft.name),
+    category: draft.category, color: stripWhitespace(draft.color), location: stripWhitespace(draft.location),
+    date: draft.date, description: stripWhitespace(draft.description), picture: draft.picture
+  });
+  // Ciri rahasia dari formulir tidak disalin ke daftar barang publik.
+  state.draft = newDraft();
+  state.browse = { query: "", kind: "all", category: "" };
+  go("browse");
+  announce("Laporan berhasil dikirim.");
+}
+
+function saveClaim(form) {
+  if (!requireVisibleFields(form)) return;
+  const item = records.find(record => record.id === state.itemId);
+  if (!item || item.kind !== "found" || item.own || item.returned || selectedClaim(item.id)) return;
+  claims.unshift({ itemId: item.id, date: today(), proof: stripWhitespace(new FormData(form).get("proof")) });
+  go("claims");
+  announce("Klaim dikirim. Status: Menunggu Klaim.");
+}
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const value = button.dataset.value;
+  const filter = state.page === "lookup" ? state.lookup : state.browse;
+  switch (button.dataset.action) {
+    case "nav": go(value); break;
+    case "back": go(state.page === "detail" ? state.detailBack : "report"); break;
+    case "type":
+      filter.kind = value;
+      render();
+      screen.querySelector('[data-action="type"][aria-pressed="true"]').focus();
+      break;
+    case "filter": showCategories(); break;
+    case "report-search":
+      go("lookup");
+      document.getElementById("search").focus();
+      break;
+    case "report-filter": go("lookup"); showCategories(); break;
+    case "choose-category":
+      filter.category = value;
+      dialog.close();
+      render();
+      screen.querySelector('[data-action="filter"]').focus();
+      break;
+    case "open-item":
+      state.detailBack = state.page;
+      state.itemId = Number(button.dataset.id);
+      go("detail");
+      break;
+    case "report-type":
+      state.draft.kind = value;
+      render();
+      screen.querySelector('[data-action="report-type"][aria-pressed="true"]').focus();
+      break;
+    case "photo": showPhotos(); break;
+    case "choose-photo":
+      state.draft.picture = value;
+      dialog.close();
+      render();
+      screen.querySelector('[data-action="photo"]').focus();
+      break;
+    case "history-tab":
+      state.historyTab = value;
+      render();
+      screen.querySelector('[data-action="history-tab"][aria-pressed="true"]').focus();
+      break;
+  }
+});
+
+function updateField(event) {
+  const field = event.target;
+  if (field.id === "search") {
+    const filter = state.page === "lookup" ? state.lookup : state.browse;
+    filter.query = field.value;
+    renderResults();
+  } else if (field.form?.id === "report-form") {
+    state.draft[field.name] = field.value;
+    field.setCustomValidity("");
+  } else if (field.form?.id === "claim-form") {
+    field.setCustomValidity("");
+  }
+}
+screen.addEventListener("input", updateField);
+screen.addEventListener("change", updateField);
+screen.addEventListener("submit", event => {
+  event.preventDefault();
+  if (event.target.id === "report-form") saveReport(event.target);
+  if (event.target.id === "claim-form") saveClaim(event.target);
+});
+
+render();
+</script>
+</body>
+</html>

@@ -2,6 +2,9 @@ package com.example.myapplication.database;
 
 import androidx.annotation.NonNull;
 import androidx.room.Database;
+import androidx.room.ColumnInfo;
+import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
@@ -10,9 +13,15 @@ import androidx.room.RoomDatabase;
 
 @Database(entities = {FindItDatabase.Account.class, FindItDatabase.Report.class,
         FindItDatabase.Secret.class, FindItDatabase.Request.class, FindItDatabase.Code.class,
-        FindItDatabase.Event.class}, version = 1, exportSchema = false)
+        FindItDatabase.Event.class}, version = 2, exportSchema = false)
 public abstract class FindItDatabase extends RoomDatabase {
     public abstract FindItDao dao();
+
+    public static final Migration ADD_ACCOUNT_ROLE = new Migration(1, 2) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE accounts ADD COLUMN role TEXT NOT NULL DEFAULT 'USER'");
+        }
+    };
 
     @Entity(tableName = "accounts", indices = @Index(value = "email", unique = true))
     public static class Account {
@@ -21,6 +30,7 @@ public abstract class FindItDatabase extends RoomDatabase {
         @NonNull public String email = "";
         @NonNull public String phone = "";
         @NonNull public String passwordHash = "";
+        @NonNull @ColumnInfo(defaultValue = "'USER'") public String role = "USER";
     }
 
     @Entity(tableName = "reports", indices = @Index("reporterId"),
