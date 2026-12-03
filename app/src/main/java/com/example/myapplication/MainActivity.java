@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public final class MainActivity extends AppCompatActivity {
-    public enum Page { LOGIN, REGISTER, HOME, REPORT, REPORT_LOOKUP, DETAIL, CLAIMS, CLAIM, HISTORY, ACCOUNT, PROFILE, PASSWORD }
+    public enum Page { LOGIN, REGISTER, HOME, REPORT, REPORT_LOOKUP, DETAIL, CLAIMS, CLAIM, HISTORY, ACCOUNT, PROFILE, PASSWORD, FLAGS, TICKETS }
 
     private FindItApplication services;
     private PhotoStore photos;
@@ -207,6 +207,8 @@ public final class MainActivity extends AppCompatActivity {
         show(Page.CLAIM, id);
     }
 
+    public void refreshPage() { show(page, recordId); }
+
     public void reloadClaim() { show(Page.CLAIM, recordId); }
 
     public void go(Page next) {
@@ -250,6 +252,8 @@ public final class MainActivity extends AppCompatActivity {
             case CLAIMS: claimScreens.claims(); break;
             case CLAIM: claimScreens.claimDetail(id); break;
             case HISTORY: claimScreens.history(); break;
+            case FLAGS: new SupportScreens(this).flags(); break;
+            case TICKETS: new SupportScreens(this).tickets(); break;
             case ACCOUNT: accountScreens.account(); break;
             case PROFILE: accountScreens.editProfile(); break;
             case PASSWORD: accountScreens.changePassword(); break;
@@ -263,6 +267,8 @@ public final class MainActivity extends AppCompatActivity {
             case HOME: finish(); break;
             case REGISTER: go(Page.LOGIN); break;
             case REPORT_LOOKUP: go(Page.REPORT); break;
+            case FLAGS:
+            case TICKETS:
             case PROFILE:
             case PASSWORD: go(Page.ACCOUNT); break;
             case DETAIL:

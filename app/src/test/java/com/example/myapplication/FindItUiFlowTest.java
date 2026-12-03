@@ -292,6 +292,66 @@ public final class FindItUiFlowTest {
         }
     }
 
+    @Test public void flagsAndHelpdeskRespectSessionAndRecordDecisions() throws Exception {
+        FindItDatabase database = connectTestDatabase();
+        try {
+            application.worker.submit(() -> {
+                application.auth.initializeDemoAdmin();
+                long author = application.auth.register("Penemu", FINDER, "08123456789", PASSWORD, PASSWORD).id();
+                long item = application.items.report(author, Item.Type.FOUND, "Kunci", Item.Category.ACCESSORIES,
+                        "Hitam", "Kelas", LocalDate.now(), "", "", "", "Stiker");
+                application.auth.register("Pemilik", OWNER, "08123456789", PASSWORD, PASSWORD);
+                long flag = application.moderation.submit(item, "Lokasi keliru");
+                long ticket = application.helpdesk.open("Bantuan klaim", "Bagaimana cara mengambil?");
+                assertThrows(IllegalArgumentException.class, () -> application.moderation.submit(item, "Ulangan"));
+                assertThrows(IllegalArgumentException.class, () -> application.moderation.review(flag, true, "Salah"));
+                assertThrows(IllegalArgumentException.class, () -> application.helpdesk.reply(ticket, "Tidak berhak"));
+                application.auth.login(FINDER, PASSWORD);
+                assertTrue(application.moderation.list().isEmpty());
+                assertTrue(application.helpdesk.list().isEmpty());
+                application.auth.login("admin@findit.test", "FindItDemo!26");
+                application.moderation.review(flag, false, "Lokasi sesuai");
+                assertNotNull(database.dao().report(item));
+                assertThrows(IllegalArgumentException.class, () -> application.helpdesk.close(ticket));
+                application.helpdesk.reply(ticket, "Tunjukkan kode kepada penemu.");
+                application.helpdesk.close(ticket);
+                application.auth.login(OWNER, PASSWORD);
+                assertEquals("Ditolak", application.moderation.list().get(0).status);
+                assertEquals("Selesai", application.helpdesk.list().get(0).status);
+                assertEquals("Tunjukkan kode kepada penemu.", application.helpdesk.list().get(0).reply);
+                long again = application.moderation.submit(item, "Foto duplikat");
+                application.auth.login("admin@findit.test", "FindItDemo!26");
+                application.moderation.review(again, true, "Duplikat terverifikasi");
+                assertNull(database.dao().report(item));
+                assertThrows(IllegalArgumentException.class, () -> application.moderation.review(again, false, "Ulang"));
+                application.auth.login(OWNER, PASSWORD);
+                assertEquals("Duplikat terverifikasi", application.moderation.list().get(0).decision);
+                assertEquals("Kunci", application.moderation.list().get(0).itemName);
+                return null;
+            }).get(30, TimeUnit.SECONDS);
+            try (ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup()) {
+                activity = controller.get();
+                waitForScreen();
+                click(R.id.nav_account);
+                click(R.id.flags);
+                waitForScreen();
+                assertEquals("Aduan Saya", displayed(R.id.title));
+                openFirstRow();
+                assertTrue(lastDialog().isShowing());
+                lastDialog().dismiss();
+                click(R.id.back);
+                click(R.id.tickets);
+                waitForScreen();
+                assertEquals("Bantuan", displayed(R.id.title));
+                click(R.id.new_ticket);
+                assertTrue(lastDialog().isShowing());
+                lastDialog().dismiss();
+            }
+        } finally {
+            database.close();
+        }
+    }
+
     private FindItDatabase connectTestDatabase() {
         application = (FindItApplication) RuntimeEnvironment.getApplication();
         FindItDatabase database = Room.inMemoryDatabaseBuilder(application, FindItDatabase.class).build();

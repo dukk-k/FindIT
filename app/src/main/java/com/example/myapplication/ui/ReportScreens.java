@@ -192,6 +192,10 @@ private void filters(View root, BrowseState state) {
 
     private void bindDetail(View root, Detail detail, long actor) {
         Item item = detail.item;
+        if (!host.user().isAdmin()) {
+            visible(root, R.id.flag_item, true);
+            button(root, R.id.flag_item, v -> new SupportScreens(host).reportFlag(item));
+        }
         if (host.user().isAdmin()) {
             visible(root, R.id.delete_report, true);
             button(root, R.id.delete_report, v -> new androidx.appcompat.app.AlertDialog.Builder(host)

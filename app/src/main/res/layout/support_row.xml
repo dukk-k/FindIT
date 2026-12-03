@@ -1,0 +1,5 @@
+<android.widget.Button xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Action" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="8dp" android:gravity="start|center_vertical"
+    android:background="@drawable/bg_card" android:textColor="@color/ink"
+    android:drawableEnd="@drawable/ic_next" android:padding="12dp"/>

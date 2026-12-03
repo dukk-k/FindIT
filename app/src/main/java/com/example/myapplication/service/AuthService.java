@@ -40,6 +40,18 @@ public final class AuthService {
         return id > 0 ? users.profile(id) : null;
     }
 
+    User requireUser() {
+        User user = current();
+        require(user != null, "Silakan masuk kembali.");
+        return user;
+    }
+
+    User requireAdmin() {
+        User user = requireUser();
+        require(user.isAdmin(), "Hanya admin yang dapat melakukan tindakan ini.");
+        return user;
+    }
+
     public User register(String name, String email, String phone, String password, String confirmation) {
         String validEmail = email(email);
         require(demoPasswordHash == null || !DEMO_EMAIL.equals(validEmail), "Email ini khusus akun admin demo.");

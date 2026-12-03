@@ -55,6 +55,8 @@ public final class AdminMigrationTest {
                 db.execSQL("INSERT INTO accounts (id, name, email, phone, passwordHash) "
                         + "SELECT id, name, email, phone, passwordHash FROM old_accounts");
                 db.execSQL("DROP TABLE old_accounts");
+                db.execSQL("DROP TABLE report_flags");
+                db.execSQL("DROP TABLE helpdesk_tickets");
                 db.setVersion(1);
                 db.setTransactionSuccessful();
             } finally {
@@ -63,7 +65,7 @@ public final class AdminMigrationTest {
         }
 
         FindItDatabase upgraded = Room.databaseBuilder(context, FindItDatabase.class, name)
-                .allowMainThreadQueries().addMigrations(FindItDatabase.ADD_ACCOUNT_ROLE).build();
+                .allowMainThreadQueries().addMigrations(FindItDatabase.ADD_ACCOUNT_ROLE, FindItDatabase.ADD_SUPPORT).build();
         try {
             RoomRepositories repositories = new RoomRepositories(upgraded);
             assertFalse(repositories.profile(userId).isAdmin());

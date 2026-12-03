@@ -1,5 +1,7 @@
 package com.example.myapplication.database;
 
+import com.example.myapplication.model.HelpdeskTicket;
+import com.example.myapplication.model.ReportFlag;
 import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.ColumnInfo;
@@ -13,9 +15,17 @@ import androidx.room.RoomDatabase;
 
 @Database(entities = {FindItDatabase.Account.class, FindItDatabase.Report.class,
         FindItDatabase.Secret.class, FindItDatabase.Request.class, FindItDatabase.Code.class,
-        FindItDatabase.Event.class}, version = 2, exportSchema = false)
+        FindItDatabase.Event.class, ReportFlag.class, HelpdeskTicket.class}, version = 3, exportSchema = false)
 public abstract class FindItDatabase extends RoomDatabase {
     public abstract FindItDao dao();
+    public abstract SupportDao support();
+
+    public static final Migration ADD_SUPPORT = new Migration(2, 3) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE report_flags (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, itemId INTEGER NOT NULL, senderId INTEGER NOT NULL, itemName TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL, decision TEXT NOT NULL, reviewerId INTEGER NOT NULL, reviewedAt INTEGER NOT NULL)");
+            db.execSQL("CREATE TABLE helpdesk_tickets (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, senderId INTEGER NOT NULL, subject TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL, reply TEXT NOT NULL)");
+        }
+    };
 
     public static final Migration ADD_ACCOUNT_ROLE = new Migration(1, 2) {
         @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
